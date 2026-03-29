@@ -1,0 +1,96 @@
+export TERM=xterm-256color
+
+# Get the only language computers should speak
+export LANG=en_US.UTF-8
+export LC_ALL=en_US.UTF-8
+
+# Extra PATH
+export PATH=~/go/bin:/usr/local/go/bin:/opt/homebrew/opt/postgresql@17/bin:/opt/homebrew/bin:$PATH:~/git/misc:/usr/local/texlive/2021/bin/universal-darwin/:~/bin:~/.bun/bin:/Users/mmj/Library/Python/3.9/bin:~/.local/bin
+
+# Some programs honour this
+export LC_PAPER=a4
+
+# Get termcolors
+source ~/.termcolors
+
+#prompt="%S(%n@%m)%s %3c> "
+prompt="$CYAN%T$NORMAL %n@%m:$BRIGHT$CYAN%30<..<%~/$NORMAL > " 
+
+# It's nice, but too annoying when copy/pasting
+#RPROMPT="[%T]"
+unset RPROMPT
+
+# History
+HISTSIZE=50000
+HISTFILE=${HOME}/.zsh_history
+SAVEHIST=50000
+setopt HIST_IGNORE_SPACE
+
+# I am capable of checking mail myself.
+unset MAILCHECK
+
+setopt inc_append_history
+
+# pushd on every cd is nice
+setopt auto_pushd
+
+# No CR to screw output
+setopt nopromptcr
+
+# Correction sucks!
+setopt nocorrect
+setopt nocorrectall
+
+# Extend the glob
+setopt extended_glob
+
+# setopt auto_cd
+setopt print_exit_value
+unsetopt bg_nice
+unsetopt hup
+
+# History completion
+autoload -U up-line-or-beginning-search
+autoload -U down-line-or-beginning-search
+zle -N up-line-or-beginning-search
+zle -N down-line-or-beginning-search
+bindkey "^[[A" up-line-or-beginning-search
+bindkey "^[[B" down-line-or-beginning-search
+
+# Kill parts of a path with ESC-backspace
+autoload -U bash-backward-kill-word
+zle -N bash-backward-kill-word
+bindkey "^[^?" bash-backward-kill-word
+
+# Make the shell's have titlebar with hostname etc.
+if [ $TERM = "xterm" ]; then 
+	echo "\033]2;`uname -n`  `uname -sr` \007\033]1";
+fi
+
+# The nice ZSH completion
+autoload -U compinit
+compinit
+
+# Completion on .ssh/known_hosts
+zstyle -e ':completion:*:ssh:*' hosts 'reply=($(sed -e "/^#/d" -e "s/ .*\$//" -e "s/,/ /g" /etc/ssh_known_hosts ~/.ssh/known_hosts ~/.ssh/known_hosts2 2>/dev/null))'
+
+# Completion so "cd ..<TAB>" -> "cd ../"
+# zstyle ':completion:*' special-dirs ..
+setopt interactive_comments
+
+# bun completions
+[ -s "/Users/mmj/.bun/_bun" ] && source "/Users/mmj/.bun/_bun"
+
+# bun
+export BUN_INSTALL="$HOME/.bun"
+export PATH="$BUN_INSTALL/bin:$PATH"
+
+# Scaleway CLI autocomplete initialization.
+eval "$(scw autocomplete script shell=zsh)"
+
+alias gam="/Users/mmj/bin/gam7/gam"
+# The following lines have been added by Docker Desktop to enable Docker CLI completions.
+fpath=(/Users/mmj/.docker/completions $fpath)
+autoload -Uz compinit
+compinit
+# End of Docker CLI completions

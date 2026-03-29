@@ -1,0 +1,12 @@
+let g:netrw_dirhistmax  =10
+let g:netrw_dirhistcnt =2
+let g:netrw_dirhist_2='/Users/mmj/git/originaltalks-admin/src/routes/home'
+let g:netrw_dirhist_1='/Users/mmj/git/opusgroupio/scripts/codebuild'
+let g:netrw_dirhist_0='/Users/mmj/git/opusgroupio/scripts'
+let g:netrw_dirhist_9='/Users/mmj/git/opusgroupio'
+let g:netrw_dirhist_8='/Users/mmj/git/opusgroupio/scripts'
+let g:netrw_dirhist_7='/Users/mmj/git/opusgroupio/src/preact/src/utils/api'
+let g:netrw_dirhist_6='/Users/mmj/git/opusevents_dk/locale/da_DK/LC_MESSAGES'
+let g:netrw_dirhist_5='/Users/mmj/git/zevio_com/webroot'
+let g:netrw_dirhist_4='/Users/mmj/git/opusgroupio/src/angrapi/cronjobs'
+let g:netrw_dirhist_3='/Users/mmj/git/opusgroupio/angrapi/frontend/web/src/utils/api'

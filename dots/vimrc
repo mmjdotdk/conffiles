@@ -1,0 +1,50 @@
+" Gotten from the LaTeX-suite instructions
+"filetype plugin on
+"set shellslash
+"set grepprg=grep\ -nH\ $*
+"filetype indent on
+
+set termguicolors
+colorscheme nord
+"set expandtab "Spaces instead of tabs
+set backspace=2 "Normal backpace
+set encoding=utf-8
+set fileencoding=utf-8
+set statusline=~
+set autoindent
+syntax on
+"set tw=79
+set nobackup
+set nohlsearch
+set ruler
+set showmatch
+set regexpengine=0
+highlight WhitespaceEOL ctermbg=red guibg=red
+autocmd BufRead,BufNew * match WhitespaceEOL /\s\+$/
+
+" Don't display that damn menu, but do :q as we want
+noremap q: :q
+
+" Show options when completing
+set wildmenu
+
+" read/write a .viminfo file, don't store more than 50 lines of registers
+set viminfo='20,\"50
+
+" undo files
+set undodir=~/.vimundo
+set undofile
+
+" :Ss command to fix syntax highlighting problems
+command! Ss call SyntaxSyncFromStart()
+function! SyntaxSyncFromStart()
+	syntax sync fromstart
+endfunction
+
+" better default for certain file types; spend more cycles on syntax highlighting
+autocmd BufNewFile,BufRead *.go,*.c,*.js syntax sync minlines=25000
+
+augroup python
+    autocmd!
+    autocmd FileType python setlocal expandtab shiftwidth=4 softtabstop=4 tabstop=4
+augroup END
