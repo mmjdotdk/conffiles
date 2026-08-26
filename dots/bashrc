@@ -1,0 +1,256 @@
+# ~/.bashrc — bash configuration mirroring ~/.zshrc as closely as bash allows.
+#
+# Notes on the zsh features that have no bash equivalent are inline below,
+# marked "no bash equivalent".
+
+# Only configure interactive shells (zsh's .zshrc is interactive-only too).
+case $- in *i*) ;; *) return ;; esac
+
+export AWS_PROFILE=athenas
+export TERM=xterm-256color
+
+# Get the only language computers should speak
+export LANG=en_US.UTF-8
+export LC_ALL=en_US.UTF-8
+
+# Extra PATH
+export PATH=$HOME/go/bin:/usr/local/go/bin:/opt/homebrew/opt/postgresql@17/bin:/opt/homebrew/bin:$PATH:$HOME/git/misc:/usr/local/texlive/2021/bin/universal-darwin/:$HOME/bin:$HOME/.bun/bin:/Users/mmj/Library/Python/3.9/bin:$HOME/.local/bin
+
+# Some programs honour this
+export LC_PAPER=a4
+
+# ---------------------------------------------------------------------------
+# Get termcolors
+#   ~/.termcolors uses zsh's %{...%} zero-width markers; bash needs \[...\].
+#   Same variable names, bash-flavoured.
+# ---------------------------------------------------------------------------
+#
+# foreground colors:
+#
+BLACK='\[\033[30m\]'
+RED='\[\033[31m\]'
+GREEN='\[\033[32m\]'
+YELLOW='\[\033[33m\]'
+BLUE='\[\033[34m\]'
+MAGENTA='\[\033[35m\]'
+CYAN='\[\033[36m\]'
+WHITE='\[\033[37m\]'
+#
+# background colors:
+#
+BGBLACK='\[\033[40m\]'
+BGRED='\[\033[41m\]'
+BGGREEN='\[\033[42m\]'
+BGYELLOW='\[\033[43m\]'
+BGBLUE='\[\033[44m\]'
+BGMAGENTA='\[\033[45m\]'
+BGCYAN='\[\033[46m\]'
+BGWHITE='\[\033[47m\]'
+#
+# attributes:
+#
+BRIGHT='\[\033[01m\]'
+NORMAL='\[\033[00m\]'
+REVERSE='\[\033[07m\]'
+
+# ---------------------------------------------------------------------------
+# Prompt: zsh's  "$CYAN%T$NORMAL %n@%m:$BRIGHT$CYAN%30<..<%~/$NORMAL > "
+#
+#   %T           -> \A          (HH:MM)
+#   %n@%m        -> \u@\h
+#   %~           -> $PWD with $HOME collapsed to ~
+#   %30<..<      -> truncate the rest of the prompt to 30 columns, prefixing
+#                   ".." when it doesn't fit (zsh keeps width-1 chars).
+# ---------------------------------------------------------------------------
+
+# zsh's %X<..< rule: if the string fits in X columns print it whole,
+# otherwise print ".." followed by the last (X-2) characters.
+__zsh_trunc() {
+	local width=$1 str=$2
+	if [ ${#str} -le $width ]; then
+		printf '%s' "$str"
+	elif [ $width -le 2 ]; then
+		printf '..'
+	else
+		printf '..%s' "${str:$(( ${#str} - width + 2 ))}"
+	fi
+}
+
+__zsh_prompt() {
+	local __exit=$?
+
+	# setopt print_exit_value
+	[ $__exit -ne 0 ] && printf 'bash: exit %d\n' "$__exit" >&2
+
+	# setopt inc_append_history
+	history -a
+
+	# %30<..<%~/$NORMAL >   — the truncation window runs to end of prompt,
+	# so the trailing "/ > " counts toward the 30 columns, exactly as in zsh.
+	local p=${PWD/#$HOME/\~}
+	local tail
+	tail=$(__zsh_trunc 30 "$p/ > ")
+	__zsh_pwd=${tail% > }
+
+	return $__exit
+}
+PROMPT_COMMAND=__zsh_prompt
+PS1="${CYAN}\A${NORMAL} \u@\h:${BRIGHT}${CYAN}\${__zsh_pwd}${NORMAL} > "
+
+# It's nice, but too annoying when copy/pasting
+# RPROMPT has no bash equivalent (nothing to unset).
+
+# History
+HISTSIZE=50000
+HISTFILE=${HOME}/.bash_history
+HISTFILESIZE=50000            # zsh SAVEHIST
+HISTCONTROL=ignorespace       # setopt HIST_IGNORE_SPACE
+shopt -s histappend           # never truncate the file behind other shells
+shopt -s cmdhist              # multi-line commands as one entry (lithist off:
+                              # it writes raw newlines that reload as separate entries)
+# To share one history file with zsh instead, use:
+# HISTFILE=${HOME}/.zsh_history
+
+# I am capable of checking mail myself.
+unset MAILCHECK MAILPATH MAIL
+shopt -u mailwarn 2>/dev/null
+
+# setopt inc_append_history -> "history -a" in __zsh_prompt above
+
+# pushd on every cd is nice   (setopt auto_pushd)
+cd() {
+	if [ $# -eq 0 ]; then
+		pushd "$HOME" >/dev/null
+	elif [ "$1" = "-" ]; then
+		pushd >/dev/null        # swap top two entries == zsh's "cd -"
+	else
+		pushd "$@" >/dev/null
+	fi
+}
+# "builtin cd ..." still gives the unwrapped version.
+
+# setopt nopromptcr — no bash equivalent (and not needed; bash never
+# emits the CR that zsh's promptcr does).
+
+# Correction sucks!   (setopt nocorrect / nocorrectall)
+shopt -u cdspell 2>/dev/null
+shopt -u dirspell 2>/dev/null
+
+# Extend the glob   (setopt extended_glob)
+shopt -s extglob
+shopt -s globstar 2>/dev/null       # bash >= 4.0 only
+shopt -s nocaseglob 2>/dev/null && shopt -u nocaseglob 2>/dev/null
+
+# setopt auto_cd
+# shopt -s autocd 2>/dev/null       # bash >= 4.0 only
+
+# setopt print_exit_value  -> handled in __zsh_prompt
+# unsetopt bg_nice         -> no bash equivalent (bash never nices bg jobs)
+shopt -u huponexit 2>/dev/null      # unsetopt hup
+
+shopt -s checkwinsize               # keep $COLUMNS/$LINES right, as zsh does
+shopt -s no_empty_cmd_completion
+
+# History completion   (up-line-or-beginning-search / down-...)
+bind '"\e[A": history-search-backward'
+bind '"\e[B": history-search-forward'
+bind '"\eOA": history-search-backward'
+bind '"\eOB": history-search-forward'
+
+# Kill parts of a path with ESC-backspace   (bash-backward-kill-word)
+bind '"\e\C-?": backward-kill-word'
+
+# Completion display closer to zsh's: list on the first ambiguous TAB,
+# don't page, mark file types.
+bind 'set page-completions off'
+bind 'set completion-query-items 200'
+bind 'set visible-stats on'
+bind 'set mark-symlinked-directories on'
+bind 'set colored-stats on' 2>/dev/null      # bash >= 4.3
+bind 'set colored-completion-prefix on' 2>/dev/null  # bash >= 4.4
+
+# Make the shell's have titlebar with hostname etc.
+if [ "$TERM" = "xterm" ]; then
+	printf '\033]2;%s  %s \007\033]1' "$(uname -n)" "$(uname -sr)"
+fi
+
+# ---------------------------------------------------------------------------
+# The nice ZSH completion -> bash-completion (brew)
+# ---------------------------------------------------------------------------
+for __bc in \
+	/opt/homebrew/etc/profile.d/bash_completion.sh \
+	/usr/local/etc/profile.d/bash_completion.sh \
+	/opt/homebrew/etc/bash_completion \
+	/usr/local/etc/bash_completion \
+	/etc/bash_completion
+do
+	if [ -r "$__bc" ]; then
+		# shellcheck source=/dev/null
+		. "$__bc"
+		break
+	fi
+done
+unset __bc
+
+# If the framework didn't load (e.g. bash-completion@2 needs bash >= 4.2 and
+# this is Apple's bash 3.2), fall back to sourcing the drop-in scripts direct.
+if ! declare -F _init_completion >/dev/null 2>&1; then
+	for __d in /opt/homebrew/etc/bash_completion.d /usr/local/etc/bash_completion.d; do
+		[ -d "$__d" ] || continue
+		for __f in "$__d"/*; do
+			[ -r "$__f" ] && . "$__f" 2>/dev/null
+		done
+	done
+	unset __d __f
+fi
+
+# Completion on .ssh/known_hosts.
+# bash-completion ships a much better _comp_cmd_ssh, but loads it lazily, so
+# test for the framework rather than for a registered "ssh" spec.
+if [ -z "${BASH_COMPLETION_VERSINFO+x}" ] && ! complete -p ssh >/dev/null 2>&1; then
+	_known_hosts_zsh() {
+		local cur=${COMP_WORDS[COMP_CWORD]} hosts
+		hosts=$(sed -e '/^#/d' -e 's/ .*$//' -e 's/,/ /g' \
+			/etc/ssh_known_hosts ~/.ssh/known_hosts ~/.ssh/known_hosts2 2>/dev/null)
+		COMPREPLY=( $(compgen -W "$hosts" -- "$cur") )
+	}
+	complete -o default -F _known_hosts_zsh ssh scp sftp ssh-copy-id
+fi
+
+# git completion: zsh gets _git from its own function set; bash needs the
+# script git ships (bash-completion does not carry one).
+for __g in \
+	/opt/homebrew/share/git-core/contrib/completion/git-completion.bash \
+	/Library/Developer/CommandLineTools/usr/share/git-core/git-completion.bash \
+	/usr/share/git-core/git-completion.bash
+do
+	if [ -r "$__g" ] && ! complete -p git >/dev/null 2>&1; then
+		# shellcheck source=/dev/null
+		. "$__g"
+		break
+	fi
+done
+unset __g
+
+# Completion so "cd ..<TAB>" -> "cd ../"
+# (was commented out in .zshrc too)
+
+# setopt interactive_comments
+shopt -s interactive_comments
+
+# bun completions
+# ~/.bun/_bun is zsh-only. Regenerate a bash one with:
+#     SHELL=/bin/bash bun completions
+[ -r "$HOME/.bun/.bun.completion.bash" ] && . "$HOME/.bun/.bun.completion.bash"
+
+# bun
+export BUN_INSTALL="$HOME/.bun"
+export PATH="$BUN_INSTALL/bin:$PATH"
+
+# Scaleway CLI autocomplete initialization.
+command -v scw >/dev/null 2>&1 && eval "$(scw autocomplete script shell=bash)"
+
+alias gam="/Users/mmj/bin/gam7/gam"
+
+# Docker CLI completions (the ~/.docker/completions dir is zsh-format;
+# brew's bash_completion.d/docker is picked up above instead).
